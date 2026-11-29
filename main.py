@@ -8,6 +8,51 @@ from src.Enemies.enemy import Enemy
 from src.Environment.slope import Slope
 from src.Environment.combat_area import CombatArea
 from src.Environment.camera import Camera
+from src.Inventory.inventory import Inventory
+from src.Items.item import ItemData
+from src.Items.equipment import Equipment
+
+# Create shared sword data
+sword_data = ItemData(
+    "Iron Sword",
+    "A basic iron sword.",
+    "Common",
+    ["normal", "equipment"],
+    "equipment",
+    {"damage": 10, "reach": 100},
+    {"damage": 2}
+)
+
+# Create two individual swords
+sword_1 = Equipment(sword_data, "primary_weapon")
+sword_2 = Equipment(sword_data, "primary_weapon")
+
+
+# Create inventory
+inventory = Inventory()
+
+inventory.add_item(sword_1, "normal", 0)
+inventory.add_item(sword_2, "normal", 1)
+
+
+# Equip first sword
+inventory.equip(0)
+
+print("After equipping sword 1:")
+print(inventory.equipment)
+print(inventory.items)
+
+
+# Equip second sword
+
+result = inventory.equip(1)
+
+print("After equipping sword 2:")
+print(inventory.equipment)
+print(inventory.items)
+print("Swap successful:", result)
+print("Equipment:", inventory.equipment)
+print("Inventory:", inventory.items)
 
 pygame.init()
 
@@ -26,7 +71,7 @@ running = True
 #Object Creation
 
 r = Renderer()
-c = Camera()
+c = Camera(0, 2000)
 
 cba = CombatArea(0, 1100, 200, 800)
 
@@ -78,6 +123,19 @@ while running:
     #Character Controls
     keys = pygame.key.get_pressed()
     player.update(keys, dt, platforms, walls, slopes, enemies)
+
+    if cba.active and not cba.completed:
+        cba.keep_player_inside(player)
+
+    if cba.is_player_inside(player):
+        cba.active = True
+
+
+    if cba.active and not cba.completed:
+        c.set_cba(cba)
+    else:
+        c.set_cba(None)
+
     c.update(player, dt)
 
     #enemy updates
@@ -95,6 +153,9 @@ while running:
             surviving.append(enemy)
 
     enemies = surviving
+    
+    if cba.active and len(enemies) == 0:
+        cba.completed = True
 
     # Build environment
 
