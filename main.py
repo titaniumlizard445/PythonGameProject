@@ -11,6 +11,7 @@ from src.Environment.camera import Camera
 from src.Inventory.inventory import Inventory
 from src.Items.item import ItemData
 from src.Items.equipment import Equipment
+from src.UI.inventory_ui import InventoryUI
 
 # Create shared sword data
 sword_data = ItemData(
@@ -30,6 +31,7 @@ sword_2 = Equipment(sword_data, "primary_weapon")
 
 # Create inventory
 inventory = Inventory()
+inventory_ui = InventoryUI(inventory)
 
 inventory.add_item(sword_1, "normal", 0)
 inventory.add_item(sword_2, "normal", 1)
@@ -42,17 +44,10 @@ print("After equipping sword 1:")
 print(inventory.equipment)
 print(inventory.items)
 
-
 # Equip second sword
 
 result = inventory.equip(1)
 
-print("After equipping sword 2:")
-print(inventory.equipment)
-print(inventory.items)
-print("Swap successful:", result)
-print("Equipment:", inventory.equipment)
-print("Inventory:", inventory.items)
 
 pygame.init()
 
@@ -98,6 +93,11 @@ enemy8 = Enemy("basic", 900, 300)
 enemy9 = Enemy("heavy", 900, 600)
 enemies = [enemy, enemy2, enemy3, enemy4, enemy5, enemy6, enemy7, enemy8, enemy9]
 
+#AUTOMATICALLY KILLS ENEMIES FOR OTHER FEATURE TESTING ###################################################################
+
+for enemy in enemies:
+    enemy.health = 0
+
 while running:
 
     #event handler
@@ -113,6 +113,12 @@ while running:
 
             elif event.key == pygame.K_j:
                 player.attack()
+
+            elif event.key == pygame.K_i:
+                inventory_ui.toggle_inventory()
+
+        if event.type == pygame.MOUSEBUTTONDOWN and inventory_ui.visible:
+            inventory_ui.handle_click()
  
     #Fps step
     dt = clock.tick(settings.fps) / 1000
@@ -161,6 +167,10 @@ while running:
 
     r.draw_scene(screen, player, platforms, walls, enemies, slopes, c.x)
 
+    #draw inventory over environment if it is toggled
+    if inventory_ui.visible:
+        inventory_ui.draw_full(screen)
+    
     if player.currently_attacking:
         atk_hitbox = player.get_attack_hitbox()
 
