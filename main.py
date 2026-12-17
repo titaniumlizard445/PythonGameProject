@@ -13,41 +13,38 @@ from src.Items.item import ItemData
 from src.Items.equipment import Equipment
 from src.UI.inventory_ui import InventoryUI
 
-# Create shared sword data
-sword_data = ItemData(
-    "Iron Sword",
-    "A basic iron sword.",
-    "Common",
-    ["normal", "equipment"],
-    "equipment",
-    {"damage": 10, "reach": 100},
-    {"damage": 2}
-)
+# Create item data
 
-# Create two individual swords
+sword_data = ItemData("Iron Sword", "A basic iron sword.", "Common", ["normal", "equipment"], "equipment", {"damage": 10, "reach": 100}, {"damage": 2})
+
+helmet_data = ItemData("Iron Helmet", "A basic iron helmet.", "Common", ["normal", "equipment"], "equipment", {"defence": 5}, {"defence": 1})
+
+chest_data = ItemData("Iron Chestplate", "A basic iron chestplate.", "Common", ["normal", "equipment"], "equipment", {"defence": 10}, {"defence": 2})
+
+shield_data = ItemData("Iron Shield", "A basic iron shield.", "Common", ["normal", "equipment"], "equipment", {"defence": 8}, {"defence": 2})
+
+
+# Create individual items
+
 sword_1 = Equipment(sword_data, "primary_weapon")
-sword_2 = Equipment(sword_data, "primary_weapon")
+sword_2 = Equipment(sword_data, "secondary_weapon")
+
+helmet = Equipment(helmet_data, "head")
+chestplate = Equipment(chest_data, "body")
+shield = Equipment(shield_data, "shield")
 
 
 # Create inventory
+
 inventory = Inventory()
-inventory_ui = InventoryUI(inventory)
 
 inventory.add_item(sword_1, "normal", 0)
 inventory.add_item(sword_2, "normal", 1)
+inventory.add_item(helmet, "normal", 2)
+inventory.add_item(chestplate, "normal", 3)
+inventory.add_item(shield, "normal", 4)
 
-
-# Equip first sword
-inventory.equip(0)
-
-print("After equipping sword 1:")
-print(inventory.equipment)
-print(inventory.items)
-
-# Equip second sword
-
-result = inventory.equip(1)
-
+inventory_ui = InventoryUI(inventory)
 
 pygame.init()
 
@@ -117,8 +114,13 @@ while running:
             elif event.key == pygame.K_i:
                 inventory_ui.toggle_inventory()
 
-        if event.type == pygame.MOUSEBUTTONDOWN and inventory_ui.visible:
-            inventory_ui.handle_click()
+        if inventory_ui.visible:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                inventory_ui.start_drag()
+
+            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                inventory_ui.finish_drag()
+                inventory_ui.process_drag()
  
     #Fps step
     dt = clock.tick(settings.fps) / 1000

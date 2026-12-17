@@ -22,6 +22,10 @@ class InventoryUI:
         self.selected_equipment_slot = None
         self.destination = None
 
+        self.dragging = False
+        self.dragged_item = None
+        self.dragged_from = None
+
         self.slot_positions = {
             0:(0, 0),
             1:(0, 1),
@@ -37,6 +41,11 @@ class InventoryUI:
 
         self.title_font = pygame.font.Font(None, 42)
         self.title_color = (230, 230, 230)
+
+        self.preview_x = 895
+        self.preview_y = 150
+        self.preview_width = 80
+        self.preview_height = 140
 
 
     def draw_inventory(self, screen):
@@ -93,7 +102,7 @@ class InventoryUI:
 
     def draw_character_preview(self, screen):
         #player
-        player_rect = pygame.Rect(895, 150, 80, 140)
+        player_rect = pygame.Rect(self.preview_x, self.preview_y, self.preview_width, self.preview_height)
         pygame.draw.rect(screen, (20, 50, 150), player_rect)
 
         #box
@@ -110,66 +119,93 @@ class InventoryUI:
         self.draw_titles(screen)
         self.draw_character_preview(screen)
 
-    def handle_click(self):
+
+    def start_drag(self):
         ms_x, ms_y = pygame.mouse.get_pos()
-        
+
         for slot in self.inventory.items:
             x = self.inventory_x + (slot % 7) * (self.slot_size + self.slot_gap)
             y = self.inventory_y + (slot // 7) * (self.slot_size + self.slot_gap)
-            slot_rect = pygame.Rect(x, y, self.slot_size, self.slot_size)            
-            
+            slot_rect = pygame.Rect(x, y, self.slot_size, self.slot_size)
+
             if slot_rect.collidepoint(ms_x, ms_y):
-                if slot == self.selected_item_slot:
-                    self.selected_item_slot = None
-                else:
-                    if self.selected_item_slot is None and self.selected_equipment_slot is None:
-                        if self.inventory.items[slot] is not None:
-                            self.selected_item_slot = slot
-                    else:
-                        self.destination = ("normal", slot)
-                        self.process_selection()
+                if self.inventory.items[slot] is not None:
+                    self.dragging = True
+                    self.dragged_item = self.inventory.items[slot]
+                    self.dragged_from = ("normal", slot)
+                    return
 
         for slot in self.inventory.equipment:
             column, row = self.slot_positions[slot]
             spacing = self.slot_size + self.slot_gap
-
+        
             x = self.equipment_x + column*spacing + min(1, column)*200
             y = self.equipment_y + row*spacing
-            slot_rect = pygame.Rect(x, y, self.slot_size, self.slot_size)            
-                    
+            slot_rect = pygame.Rect(x, y, self.slot_size, self.slot_size)    
+
             if slot_rect.collidepoint(ms_x, ms_y):
-                if slot == self.selected_equipment_slot:
-                    self.selected_equipment_slot = None
-                else:
-                    if self.selected_item_slot is None and self.selected_equipment_slot is None:
-                        if self.inventory.equipment[slot] is not None:
-                            self.selected_equipment_slot = slot
-                    else:
-                        self.destination = ("equipment", slot)
-                        self.process_selection()
+                if self.inventory.equipment[slot] is not None:
+                    self.dragging = True
+                    self.dragged_item = self.inventory.equipment[slot]
+                    self.dragged_from = ("equipment", slot)
+                    return
+
+        self.dragging = False
+        self.dragged_item = None
+        self.dragged_from = None
 
 
-    def process_selection(self):
-        if self.selected_item_slot is not None or self.selected_equipment_slot is not None:
+    def finish_drag(self):
+        ms_x, ms_y = pygame.mouse.get_pos()
+        self.destination = None
+        
+        for slot in self.inventory.items:
+            x = self.inventory_x + (slot % 7) * (self.slot_size + self.slot_gap)
+            y = self.inventory_y + (slot // 7) * (self.slot_size + self.slot_gap)
+            slot_rect = pygame.Rect(x, y, self.slot_size, self.slot_size)
 
-            if self.destination[0] == "normal" and self.selected_equipment_slot is not None:
-                if self.destination[1] in self.inventory.items:
-                    success = self.inventory.unequip(self.selected_equipment_slot)
+            if slot_rect.collidepoint(ms_x, ms_y):
+                self.destination = ("normal", slot)
+                return
 
-            elif self.destination[0] == "normal":
-                if self.destination[1] in self.inventory.items:
-                    if self.destination[1] != self.selected_item_slot:
-                        item = self.inventory.get_item("normal", self.selected_item_slot)
+        for slot in self.inventory.equipment:
+            column, row = self.slot_positions[slot]
+            spacing = self.slot_size + self.slot_gap
+        
+            x = self.equipment_x + column*spacing + min(1, column)*200
+            y = self.equipment_y + row*spacing
+            slot_rect = pygame.Rect(x, y, self.slot_size, self.slot_size)    
 
-                        success = self.inventory.move_item(item, ("normal", self.selected_item_slot), self.destination)
+            if slot_rect.collidepoint(ms_x, ms_y):
+                self.destination = ("equipment", slot)
+                return
 
-            elif self.destination[0] == "equipment" and self.selected_item_slot is not None:
-                if self.destination[1] in self.inventory.equipment:
-                    success = self.inventory.equip(self.selected_item_slot)
 
-            self.selected_item_slot = None
-            self.selected_equipment_slot = None
-            self.destination = None
+    def process_drag(self):
+        if self.dragging:
+            if self.destination is not None:
+                if self.destination[0] == self.dragged_from[0]:
+                    if self.destination[1] == self.dragged_from[1]:
+                        return
+
+                if self.destination[0] == "normal" and self.dragged_from[0] == "normal":
+                    item = self.inventory.get_item("normal", self.dragged_from[1])
+                    self.inventory.move_item(item, self.dragged_from, self.destination)
+
+                elif self.destination[0] == "equipment" and self.dragged_from[0] == "equipment":
+                    item = self.inventory.get_item("equipment", self.dragged_from[1])
+                    self.inventory.move_item(item, self.dragged_from, self.destination)
+
+                elif self.destination[0] == "equipment" and self.dragged_from[0] == "normal":
+                    self.inventory.equip(self.dragged_from[1], self.destination[1])
+                
+                elif self.destination[0] == "normal" and self.dragged_from[0] == "equipment":
+                    self.inventory.unequip(self.dragged_from[1], self.destination[1])
+
+        self.dragging = False
+        self.dragged_item = None
+        self.dragged_from = None
+        self.destination = None
 
 
     def toggle_inventory(self):

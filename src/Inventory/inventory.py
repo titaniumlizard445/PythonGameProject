@@ -360,24 +360,23 @@ class Inventory:
 
 
     #for equiping equipment
-    def equip(self, item_slot):
+    def equip(self, item_slot, equipment_slot):
         item = self.get_item("normal", item_slot)
 
         if item is None or not isinstance(item, Equipment):
             return False
 
-        equipment_slot = None
+        # Check that the requested equipment slot exists
+        if equipment_slot not in self.equipment:
+            return False
 
-        for slot in self.equipment_slots:
-            if self.equipment_slots[slot] == item.equipment_slot:
-                equipment_slot = slot
-                break
-
-        if equipment_slot is None:
+        # Check that the item belongs in that equipment slot
+        if self.equipment_slots[equipment_slot] != item.equipment_slot:
             return False
 
         old_item = self.get_item("equipment", equipment_slot)
 
+        # If something is already equipped, move it into normal inventory
         if old_item is not None:
             empty_slot = None
 
@@ -396,15 +395,16 @@ class Inventory:
 
 
     #for unequiping equipment
-    def unequip(self, equipment_slot):
+    def unequip(self, equipment_slot, normal_slot):
+        if equipment_slot not in self.equipment:
+            return False
+
+        if normal_slot not in self.items:
+            return False
 
         item = self.get_item("equipment", equipment_slot)
-        norm_inv = self.get_inventory("normal")
 
-        if item is not None:
+        if item is None:
+            return False
 
-            for slot in norm_inv:
-                if norm_inv[slot] is None:
-                    return self.move_item(item, ("equipment", equipment_slot), ("normal", slot))
-
-        return False
+        return self.move_item(item, ("equipment", equipment_slot), ("normal", normal_slot))
