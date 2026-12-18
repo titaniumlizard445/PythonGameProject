@@ -1,5 +1,6 @@
 import pygame
 import settings
+import random
 from src.Player.player import Player
 from src.Environment.platform import Platform
 from src.Environment.wall import Wall
@@ -17,11 +18,24 @@ from src.UI.inventory_ui import InventoryUI
 
 sword_data = ItemData("Iron Sword", "A basic iron sword.", "Common", ["normal", "equipment"], "equipment", {"damage": 10, "reach": 100}, {"damage": 2})
 
-helmet_data = ItemData("Iron Helmet", "A basic iron helmet.", "Common", ["normal", "equipment"], "equipment", {"defence": 5}, {"defence": 1})
+helmet_data = ItemData("Iron Helmet", "A basic iron helmet.", "Rare", ["normal", "equipment"], "equipment", {"defense": 5}, {"defense": 1})
 
-chest_data = ItemData("Iron Chestplate", "A basic iron chestplate.", "Common", ["normal", "equipment"], "equipment", {"defence": 10}, {"defence": 2})
+chest_data = ItemData("Iron Chestplate", "A basic iron chestplate.", "Uncommon", ["normal", "equipment"], "equipment", {"defense": 10}, {"defense": 2})
 
-shield_data = ItemData("Iron Shield", "A basic iron shield.", "Common", ["normal", "equipment"], "equipment", {"defence": 8}, {"defence": 2})
+shield_data = ItemData("Iron Shield", "A basic iron shield.", "Legendary", ["normal", "equipment"], "equipment", {"defense": 8}, {"defense": 2})
+
+
+# Short description, few stats
+ring_data = ItemData("Traveler's Ring", "A simple ring worn by wandering explorers.", "Common", ["normal", "equipment"], "equipment", {"vitality": 5, "luck": 2},{})
+
+# Longer description, several stats
+boots_data = ItemData( "Moonweave Boots", "Woven from enchanted threads found deep within the ancient forest. They are surprisingly light and seem to carry their wearer effortlessly.", "Rare", ["normal", "equipment"], "equipment", {"speed": 12, "stamina": 8, "vitality": 5, "luck": 3, "mana": 10 }, {})
+
+# Long description, many stats
+pendant_data = ItemData("Pendant of the Forgotten", "An ancient pendant discovered beneath the ruins of a forgotten kingdom. Its surface glows faintly whenever powerful magic is nearby.", "Legendary", ["normal", "equipment"], "equipment", {"vitality": 15, "stamina": 10, "mana": 20, "speed": 5, "luck": 8, "defense": 12, "strength": 10, "intelligence": 15, "resistance": 8, "cooldown": 6}, {})
+
+# Uncommon item with a medium description
+cloak_data = ItemData("Cloak of Embers", "A warm cloak that retains the faint glow of a dying campfire.", "Uncommon", ["normal", "equipment"], "equipment", {"vitality": 8, "resistance": 12, "mana": 5}, {})
 
 
 # Create individual items
@@ -33,10 +47,19 @@ helmet = Equipment(helmet_data, "head")
 chestplate = Equipment(chest_data, "body")
 shield = Equipment(shield_data, "shield")
 
+ring = Equipment(ring_data, "item_1")
+boots = Equipment(boots_data, "feet")
+pendant = Equipment(pendant_data, "item_2")
+cloak = Equipment(cloak_data, "body")
+
 
 # Create inventory
 
 inventory = Inventory()
+
+inventory.add_material("Iron Ore", 45)
+inventory.add_material("Wood", 12)
+inventory.add_material("Stone", 8)
 
 inventory.add_item(sword_1, "normal", 0)
 inventory.add_item(sword_2, "normal", 1)
@@ -44,7 +67,10 @@ inventory.add_item(helmet, "normal", 2)
 inventory.add_item(chestplate, "normal", 3)
 inventory.add_item(shield, "normal", 4)
 
-inventory_ui = InventoryUI(inventory)
+inventory.add_item(ring, "normal", 5)
+inventory.add_item(boots, "normal", 6)
+inventory.add_item(pendant, "normal", 7)
+inventory.add_item(cloak, "normal", 8)
 
 pygame.init()
 
@@ -68,6 +94,8 @@ c = Camera(0, 2000)
 cba = CombatArea(0, 1100, 200, 800)
 
 player = Player()
+
+inventory_ui = InventoryUI(inventory, player)
 
 platform = Platform(200, 500, 30, 400, 0, 40)
 platforms = [platform]
@@ -179,12 +207,23 @@ while running:
         player.draw_attack(screen, atk_hitbox, c.x)
 
         for enemy in enemies:
-            if enemy.invuln_t <= 0 and enemy.check_col(atk_hitbox):
-                enemy.been_hit = True
-                enemy.health -= 25
-                enemy.invuln_t = enemy.invuln_dur
+            if enemy not in player.hit_enemies:
+                if enemy.invuln_t <= 0 and enemy.check_col(atk_hitbox):
+                    player.hit_enemies = enemy
+                    enemy.been_hit = True
 
-                enemy.receive_hit(player.attack_direction)
+                    crit_chance = min(0.5, 0.05 + player.luck * 0.005)
+                    is_crit = random.random() < crit_chance
+
+                    if is_crit:
+                        damage = player.damage * 2
+                    else:
+                        damage = player.damage
+
+                    enemy.health -= damage
+                    enemy.invuln_t = enemy.invuln_dur
+
+                    enemy.receive_hit(player.attack_direction)
     
     for enemy in enemies:
         if enemy.alive:

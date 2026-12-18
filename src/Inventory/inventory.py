@@ -106,7 +106,7 @@ class Inventory:
         starting_amount = amount
         inv = self.get_inventory("materials")
 
-        if amount <= 0:
+        if material is None or amount <= 0:
             return 0
         
         #out of all the items in the inventory, is there the same material in there? is there less than 32 in that stack

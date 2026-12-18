@@ -21,8 +21,10 @@ class Player:
         self.x_velocity = 0
         self.y_velocity = 0
         self.z_velocity = 0
-        self.max_x_vel = 300
-        self.max_y_vel = 200
+        self.base_max_x_vel = 300
+        self.base_max_y_vel = 200
+        self.max_x_vel = self.base_max_x_vel
+        self.max_y_vel = self.base_max_y_vel
 
         #accelerations
         self.gravity = 980
@@ -56,17 +58,38 @@ class Player:
         self.attack_direction = None
         self.invuln_t = 0.0
         self.invuln_dur = 0.4
+        self.hit_enemies = set()
 
         #Environment detection
         self.current_platform = None
         self.current_slope = None
         self.max_slope_gradient = 0.75
 
-        #Player stats
-        self.health = 100
-        self.max_health = 100
+        #Player stats -max hp, hp, alive, max mana, mana, max stamina, stamina, resistance, strength, damage, intelligence
+        self.base_max_health = 100
+        self.health = self.base_max_health
+        self.max_health = self.base_max_health
         self.alive = True
-        self.mana = 50
+        self.base_max_mana = 50
+        self.max_mana = self.base_max_mana
+        self.mana = self.max_mana
+        self.base_damage = 10
+        self.base_defense = 0
+        self.damage = self.base_damage
+        self.defense = self.base_defense
+        self.base_max_stamina = 100
+        self.max_stamina = self.base_max_stamina
+        self.stamina = self.max_stamina
+        self.base_resistance = 0
+        self.resistance = self.base_resistance
+        self.base_strength = 0
+        self.strength = self.base_strength
+        self.base_intelligence = 0
+        self.intelligence = self.base_intelligence
+        self.base_luck = 0
+        self.luck = self.base_luck
+        self.base_cooldown = 0
+        self.cooldown = self.base_cooldown
 
         #player display [Temporary colored box]
         self.color = (20, 50 , 150)
@@ -321,6 +344,7 @@ class Player:
 
     def attack(self):
         if self.attack_cooldown <= 0 and not self.currently_attacking and self.alive:
+            self.hit_enemies.clear()
             self.currently_attacking = True
             self.attack_cooldown = self.attack_duration
             self.attack_direction = self.direction
@@ -592,7 +616,8 @@ class Player:
 
     def take_damage(self, incoming_damage):
         if self.invuln_t <= 0:
-            self.health = max(0, (self.health - incoming_damage))
+            damage_taken = max(1, incoming_damage - self.defense)
+            self.health -= damage_taken
             self.invuln_t = self.invuln_dur
 
 
@@ -603,3 +628,49 @@ class Player:
             self.health += amount
             if self.health > self.max_health:
                 self.health = self.max_health
+
+
+    def update_equipment_stats(self, inventory):
+        old_max_hp = self.max_health
+        old_max_mana = self.max_mana
+        old_max_stamina = self.max_stamina
+
+        self.damage = self.base_damage
+        self.defense = self.base_defense
+        self.max_health = self.base_max_health
+        self.max_x_vel = self.base_max_x_vel
+        self.max_y_vel = self.base_max_y_vel
+        self.max_mana = self.base_max_mana
+        self.max_stamina = self.base_max_stamina
+        self.resistance = self.base_resistance
+        self.strength = self.base_strength
+        self.intelligence = self.base_intelligence
+        self.luck = self.base_luck
+        self.cooldown = self.base_cooldown
+
+        for slot in inventory.equipment:
+            item = inventory.equipment[slot]
+
+            if item is not None:
+                stats = item.get_stats()
+
+                self.damage += stats.get("damage", 0)
+                self.defense += stats.get("defense", 0)
+                self.max_health += stats.get("vitality", 0)
+                self.max_x_vel = self.base_max_x_vel + stats.get("speed", 0)
+                self.max_y_vel = self.base_max_y_vel + stats.get("speed", 0)
+                self.max_mana += stats.get("mana", 0)
+                self.max_stamina += stats.get("stamina", 0)
+                self.resistance += stats.get("resistance", 0)
+                self.strength += stats.get("strength", 0)
+                self.intelligence += stats.get("intelligence", 0)
+                self.luck += stats.get("luck", 0)
+                self.cooldown += stats.get("cooldown", 0)
+
+        health_dif = self.max_health - old_max_hp
+        self.health = min(self.max_health, self.health + health_dif)
+        mana_difference = self.max_mana - old_max_mana
+        self.mana = min(self.max_mana, self.mana + mana_difference)
+        stamina_difference = self.max_stamina - old_max_stamina
+        self.stamina = min(self.max_stamina, self.stamina + stamina_difference)
+
