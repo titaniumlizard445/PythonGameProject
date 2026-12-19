@@ -26,6 +26,11 @@ class Player:
         self.max_x_vel = self.base_max_x_vel
         self.max_y_vel = self.base_max_y_vel
 
+        #Knockback
+        self.knockback_t = 0.0
+        self.knockback_dur = 0.2
+        self.knockback_speed = 350
+
         #accelerations
         self.gravity = 980
         self.x_accel = 1200
@@ -64,6 +69,15 @@ class Player:
         self.current_platform = None
         self.current_slope = None
         self.max_slope_gradient = 0.75
+
+        #stagger and breaking
+        self.stagger = 0
+        self.stagger_threshold = 100
+        self.stagger_reset_t = 0.0
+        self.stagger_reset_del = 2.0
+        self.is_broken = False
+        self.break_t = 0.0
+        self.break_dur = 0.8
 
         #Player stats -max hp, hp, alive, max mana, mana, max stamina, stamina, resistance, strength, damage, intelligence, reach
         self.base_max_health = 100
@@ -216,6 +230,9 @@ class Player:
     
     def velocity_normalization(self, keyboard_inputs):
         #Velocity Normalization
+        if not keyboard_inputs:
+            return 0, 0
+        
         input_x = 0
         input_y = 0
         norm_x = 0
@@ -255,9 +272,13 @@ class Player:
             if norm_x * downhill_direction < 0:
                 norm_x = 0
 
-
-        self.kinematic_x(delta_time,norm_x)
-        self.kinematic_y(delta_time,norm_y)
+        if self.knockback_t > 0:
+            self.knockback_t = max(0, self.knockback_t - delta_time)
+        
+        else:
+            self.kinematic_x(delta_time,norm_x)
+            self.kinematic_y(delta_time,norm_y)
+        
         #jumping
         self.apply_gravity(delta_time)
 
@@ -432,6 +453,53 @@ class Player:
         self.invuln_t = max(0, self.invuln_t - dt)
 
 
+    def apply_knockback(self, enemy_x, enemy_y):
+        #determine direction
+        player_x = self.x + self.width / 2
+        player_y = self.y - self.depth / 2
+
+        direction_x = player_x - enemy_x
+        direction_y = player_y - enemy_y
+
+        magnitude = math.sqrt(direction_x**2 + direction_y**2)
+
+        if magnitude == 0:
+            direction_x = self.direction * -1
+            direction_y = 0
+            magnitude = 1
+
+        direction_x /= magnitude
+        direction_y /= magnitude
+
+        self.x_velocity = direction_x * self.knockback_speed
+        self.y_velocity = direction_y * self.knockback_speed
+
+
+    def apply_stagger(self, incoming_damage):
+        self.stagger += incoming_damage
+        self.stagger_reset_t = self.stagger_reset_del
+
+        if self.stagger >= self.stagger_threshold:
+            self.is_broken = True
+            self.break_t = self.break_dur
+
+            self.stagger = 0
+            self.stagger_reset_t = 0
+
+
+    def update_break(self, dt):
+        if self.is_broken:
+            self.break_t = max(0, self.break_t - dt)
+
+            if self.break_t <= 0:
+                self.is_broken = False
+
+        if self.stagger > 0 and not self.is_broken:
+            self.stagger_reset_t = max(0, self.stagger_reset_t - dt)
+
+            if self.stagger_reset_t <= 0:
+                self.stagger = 0
+
     #METHODS FOR PLATFORM COLLISION ######################################################
 
     
@@ -539,8 +607,17 @@ class Player:
             self.currently_attacking = False
             return
 
-        self.kinematic_updates(keyboard_inputs, delta_time, platforms, walls, slopes, enemies)
-        self.update_attack(delta_time)
+        self.update_break(delta_time)
+
+        if self.is_broken:
+            self.currently_attacking = False
+            self.attack_cooldown = 0
+            self.kinematic_updates({}, delta_time, platforms, walls, slopes, enemies)
+        
+        else:
+            self.kinematic_updates(keyboard_inputs, delta_time, platforms, walls, slopes, enemies)
+            self.update_attack(delta_time)
+
         self.update_invuln(delta_time)
 
 
@@ -619,11 +696,15 @@ class Player:
 
     #METHODS FOR PLAYER STATS ###############################################################
 
-    def take_damage(self, incoming_damage):
+    def take_damage(self, incoming_damage, enemy_x=None, enemy_y=None):
         if self.invuln_t <= 0:
             damage_taken = max(1, incoming_damage - self.defense)
             self.health -= damage_taken
+            self.apply_stagger(incoming_damage)
             self.invuln_t = self.invuln_dur
+
+            if enemy_x is not None and enemy_y is not None:
+                self.apply_knockback(enemy_x, enemy_y)
 
 
     def heal(self, amount):

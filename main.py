@@ -15,6 +15,7 @@ from src.Items.equipment import Equipment
 from src.UI.inventory_ui import InventoryUI
 from src.Items.consumable import Consumable
 from src.World.world_item import WorldItem
+from src.Items.loot import Loot
 
 # Create item data
 
@@ -61,6 +62,7 @@ health_potion = Consumable(hp_pot_data, "health", hp_pot_data.stats["restores"])
 stamina_potion = Consumable(stam_pot_data, "stamina", stam_pot_data.stats["restores"])
 mana_potion = Consumable(mana_pot_data, "mana", mana_pot_data.stats["restores"])
 
+
 # Create inventory
 
 inventory = Inventory()
@@ -101,6 +103,7 @@ running = True
 
 r = Renderer()
 c = Camera(0, 2000)
+l = Loot()
 
 cba = CombatArea(0, 1100, 200, 800)
 
@@ -137,8 +140,8 @@ world_items.append(WorldItem(health_potion, 650, 300, 0))
 
 #AUTOMATICALLY KILLS ENEMIES FOR OTHER FEATURE TESTING ###################################################################
 
-for enemy in enemies:
-    enemy.health = 0
+#for enemy in enemies:
+#    enemy.health = 0
 
 while running:
 
@@ -218,7 +221,7 @@ while running:
         if enemy.alive:
             surviving.append(enemy)
         else:
-            print()
+            world_items.extend(l.generate_enemy_loot(enemy))
 
     enemies = surviving
     
@@ -265,7 +268,7 @@ while running:
             if atk_hitbox is not None:
                 if enemy.current_attack != "charge":
                     if player.invuln_t <= 0 and player.check_col(atk_hitbox):
-                        player.take_damage(enemy.attack_damage)
+                        player.take_damage(enemy.attack_damage, enemy.x + enemy.width / 2, enemy.y + enemy.width / 2)
 
     if not player.alive:
         death_text = death_font.render("YOU DIED", True, (220, 30, 30))

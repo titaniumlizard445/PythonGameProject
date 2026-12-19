@@ -15,7 +15,7 @@ class WorldItem:
         self.height = 50
         self.depth = 20
 
-        self.pickup_range = 30
+        self.pickup_range = 50
 
 
     def in_range(self, player):

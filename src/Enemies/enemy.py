@@ -29,6 +29,11 @@ class Enemy:
                 "reposition_distance": 150,
                 "reposition_delay": 0.5,
                 "break_threshold": 4,
+                "loot":{
+                    "health potion": 0.5,
+                    "stamina potion": 0.3,
+                    "mana potion": 0.2
+                },
                 "attacks":{
                     "basic punch": {
                         "windup": 0.4,
@@ -95,6 +100,11 @@ class Enemy:
                 "reposition_distance": 250,
                 "reposition_delay": 1.0,
                 "break_threshold": 6,
+                "loot":{
+                    "health potion": 0.5,
+                    "stamina potion": 0.3,
+                    "mana potion": 0.2
+                },
                 "attacks":{
                     "basic punch": {
                         "windup": 0.6,
@@ -145,6 +155,11 @@ class Enemy:
                 "reposition_distance": 100,
                 "reposition_delay": 0.25,
                 "break_threshold": 3,
+                "loot":{
+                    "health potion": 0.35,
+                    "stamina potion": 0.25,
+                    "mana potion": 0.4
+                },
                 "attacks":{
                     "basic punch": {
                         "windup": 0.2,
@@ -198,6 +213,13 @@ class Enemy:
                 "reposition_distance": 250,
                 "reposition_delay": 1.0,
                 "break_threshold": 8,
+                "loot":{
+                    "health potion": 0.2,
+                    "stamina potion": 0.3,
+                    "mana potion": 0.15,
+                    "pendant": 0.1,
+                    "sword_1": 0.15
+                },
                 "attacks":{
                     "basic punch": {
                         "windup": 0.4,
@@ -291,7 +313,9 @@ class Enemy:
         self.bounce_z_velocity = 0
 
         self.break_threshold = self.enemy_data["break_threshold"]
-        
+
+        #Drop system
+        self.loot_table = self.enemy_data["loot"]
 
         #attack dimensions
         self.atk_w = 0
@@ -688,7 +712,7 @@ class Enemy:
 
                 if hit_player:
                     if player.invuln_t <= 0:
-                        player.take_damage(self.attack_damage)
+                        player.take_damage(self.attack_damage, self.x + self.width / 2, self.y - self.depth / 2)
 
                     self.charge_hit_player = True
                     self.attack_timer = self.active_duration
