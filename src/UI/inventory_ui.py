@@ -1,6 +1,8 @@
 #handles the visuals of the inventory
 
 import pygame
+from src.Items.consumable import Consumable
+from src.Items.equipment import Equipment
 
 pygame.font.init()
 
@@ -138,6 +140,7 @@ class InventoryUI:
         self.draw_titles(screen)
         self.draw_character_preview(screen)
         self.draw_materials(screen)
+        self.draw_dragged_item(screen)
 
         hovered = self.get_hovered_item()
 
@@ -224,8 +227,29 @@ class InventoryUI:
                     self.inventory.move_item(item, self.dragged_from, self.destination)
 
                 elif self.destination[0] == "equipment" and self.dragged_from[0] == "equipment":
-                    item = self.inventory.get_item("equipment", self.dragged_from[1])
-                    self.inventory.move_item(item, self.dragged_from, self.destination)
+                    origin_slot = self.dragged_from[1]
+                    destination_slot = self.destination[1]
+
+                    drag_item = self.inventory.equipment[origin_slot]
+                    target_item = self.inventory.equipment[destination_slot]
+
+                    if isinstance(drag_item, Consumable):
+                        if origin_slot in (6, 7) and destination_slot in (6, 7):
+
+                            self.inventory.equipment[destination_slot] = drag_item
+                            self.inventory.equipment[origin_slot] = target_item
+
+                    elif drag_item.equipment_slot == self.inventory.equipment_slots[destination_slot]:
+
+                        if target_item is None:
+                            self.inventory.equipment[destination_slot] = drag_item
+                            self.inventory.equipment[origin_slot] = None
+
+                        elif target_item.equipment_slot == self.inventory.equipment_slots[origin_slot]:
+                            self.inventory.equipment[origin_slot] = target_item
+                            self.inventory.equipment[destination_slot] = drag_item
+
+                    self.player.update_equipment_stats(self.inventory)
 
                 elif self.destination[0] == "equipment" and self.dragged_from[0] == "normal":
                     success = self.inventory.equip(self.dragged_from[1], self.destination[1])
@@ -451,3 +475,12 @@ class InventoryUI:
 
         screen.blit(name_text, (tooltip_x + 12, tooltip_y + 12))
         screen.blit(quantity_text, (tooltip_x + 12, tooltip_y + 45))
+
+
+    def draw_dragged_item(self, screen):
+        if self.dragging and self.dragged_item is not None:
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+
+            item_rect = pygame.Rect(mouse_x - 30, mouse_y - 30, 60, 60)
+
+            pygame.draw.rect(screen, (180, 180, 80), item_rect, border_radius=8)

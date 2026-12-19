@@ -1,6 +1,6 @@
 #Stores information and traits of equipment
 
-from src.Items.item import Item, ItemData
+from src.Items.item import Item
 
 
 class Equipment(Item):

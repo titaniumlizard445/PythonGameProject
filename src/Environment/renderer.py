@@ -14,7 +14,7 @@ class Renderer:
         self.draw_occluding_walls(screen, player, player.get_vis_bounds(camera_x), walls, camera_x)
 
 
-    def draw_scene(self, screen, player, platforms, walls, enemies, slopes, camera_x):
+    def draw_scene(self, screen, player, platforms, walls, enemies, slopes, camera_x, world_items):
         draw_queue = []
 
         for platform in platforms:
@@ -47,7 +47,9 @@ class Renderer:
         
         draw_queue.append((player.depth_sort, 0, lambda: self.draw_shadow(screen, player, platforms, walls, slopes, camera_x)))
 
-        
+        for world_item in world_items:
+            draw_queue.append((world_item.depth_sort, 1, lambda w=world_item: w.draw(screen, camera_x)))
+            
         draw_queue.append((player.depth_sort, 1, lambda: self.draw_player(screen, player, walls, camera_x)))
 
         

@@ -1,6 +1,7 @@
 #Inventory manager
 
 from src.Items.equipment import Equipment
+from src.Items.consumable import Consumable
 
 class Inventory:
 
@@ -363,16 +364,24 @@ class Inventory:
     def equip(self, item_slot, equipment_slot):
         item = self.get_item("normal", item_slot)
 
-        if item is None or not isinstance(item, Equipment):
+        if item is None:
             return False
 
-        # Check that the requested equipment slot exists
-        if equipment_slot not in self.equipment:
+        if isinstance(item, Consumable):
+            if equipment_slot not in (6, 7):
+                return False
+
+        elif isinstance(item, Equipment):
+            if self.equipment_slots[equipment_slot] != item.equipment_slot:
+                return False
+
+        else:
             return False
 
         # Check that the item belongs in that equipment slot
-        if self.equipment_slots[equipment_slot] != item.equipment_slot:
-            return False
+        if isinstance(item, Equipment):
+            if self.equipment_slots[equipment_slot] != item.equipment_slot:
+                return False
 
         old_item = self.get_item("equipment", equipment_slot)
 
@@ -408,3 +417,27 @@ class Inventory:
             return False
 
         return self.move_item(item, ("equipment", equipment_slot), ("normal", normal_slot))
+
+
+    def use_consumable(self, equipment_slot, player):
+        if equipment_slot not in (6, 7):
+            return False
+
+        item = self.equipment[equipment_slot]
+
+        if not isinstance(item, Consumable):
+            return False
+
+        if item.use(player):
+            self.equipment[equipment_slot] = None
+            return True
+
+        return False
+
+
+    def add_world_item(self, item):
+        for slot, i in self.items.items():
+            if i == None:
+                self.add_item(item, "normal", slot)
+                return True
+        return False

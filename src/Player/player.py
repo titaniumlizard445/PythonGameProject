@@ -65,7 +65,7 @@ class Player:
         self.current_slope = None
         self.max_slope_gradient = 0.75
 
-        #Player stats -max hp, hp, alive, max mana, mana, max stamina, stamina, resistance, strength, damage, intelligence
+        #Player stats -max hp, hp, alive, max mana, mana, max stamina, stamina, resistance, strength, damage, intelligence, reach
         self.base_max_health = 100
         self.health = self.base_max_health
         self.max_health = self.base_max_health
@@ -90,6 +90,8 @@ class Player:
         self.luck = self.base_luck
         self.base_cooldown = 0
         self.cooldown = self.base_cooldown
+        self.base_reach = 0
+        self.reach = self.base_reach
 
         #player display [Temporary colored box]
         self.color = (20, 50 , 150)
@@ -363,10 +365,13 @@ class Player:
             self.atk_y = (self.y - (self.depth / 2)) + (self.jab_d/2)
 
             if self.attack_direction == -1:
-                if self.x_velocity != 0 and self.is_grounded:
-                    jab_x = self.x - self.jab_w
+                if self.is_grounded and self.x_velocity != 0:
+                    jab_x = self.x - self.jab_w - self.reach
                 else:
-                    jab_x = self.x - self.jab_h
+                    if self.is_grounded:
+                        jab_x = self.x - self.jab_h
+                    else:
+                        jab_x = self.x - self.jab_h #- self.reach
             elif self.attack_direction == 1:
                 jab_x = self.x + self.width
             else:
@@ -377,15 +382,15 @@ class Player:
 
                 #forward jab
                 if self.x_velocity != 0:
-                    hitbox = (jab_x, self.atk_y, self.z, self.jab_w, self.jab_h, self.jab_d)
+                    hitbox = (jab_x, self.atk_y, self.z, self.jab_w + self.reach, self.jab_h, self.jab_d)
                 
                 #stationary upward jab
                 else:
-                    hitbox = (jab_x, self.atk_y , self.z, self.jab_h, self.jab_w, self.jab_d)
+                    hitbox = (jab_x, self.atk_y , self.z + self.reach, self.jab_h, self.jab_w + self.reach, self.jab_d)
             
             #basic aerial jab
             else:
-                hitbox = (jab_x, self.atk_y, self.z, self.jab_h, self.jab_w, self.jab_d)
+                hitbox = (jab_x, self.atk_y, self.z, self.jab_h, self.jab_w + self.reach, self.jab_d)
 
             #hitbox = tuple (xpos, ypos, jab width, jab height, jab depth)
             return hitbox
@@ -647,6 +652,7 @@ class Player:
         self.intelligence = self.base_intelligence
         self.luck = self.base_luck
         self.cooldown = self.base_cooldown
+        self.reach = self.base_reach
 
         for slot in inventory.equipment:
             item = inventory.equipment[slot]
@@ -657,8 +663,8 @@ class Player:
                 self.damage += stats.get("damage", 0)
                 self.defense += stats.get("defense", 0)
                 self.max_health += stats.get("vitality", 0)
-                self.max_x_vel = self.base_max_x_vel + stats.get("speed", 0)
-                self.max_y_vel = self.base_max_y_vel + stats.get("speed", 0)
+                self.max_x_vel += stats.get("speed", 0)
+                self.max_y_vel += stats.get("speed", 0)
                 self.max_mana += stats.get("mana", 0)
                 self.max_stamina += stats.get("stamina", 0)
                 self.resistance += stats.get("resistance", 0)
@@ -666,7 +672,9 @@ class Player:
                 self.intelligence += stats.get("intelligence", 0)
                 self.luck += stats.get("luck", 0)
                 self.cooldown += stats.get("cooldown", 0)
-
+                self.reach += stats.get("reach", 0)
+        
+        self.damage *= max(1, self.strength)
         health_dif = self.max_health - old_max_hp
         self.health = min(self.max_health, self.health + health_dif)
         mana_difference = self.max_mana - old_max_mana

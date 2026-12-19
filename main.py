@@ -13,6 +13,8 @@ from src.Inventory.inventory import Inventory
 from src.Items.item import ItemData
 from src.Items.equipment import Equipment
 from src.UI.inventory_ui import InventoryUI
+from src.Items.consumable import Consumable
+from src.World.world_item import WorldItem
 
 # Create item data
 
@@ -37,6 +39,9 @@ pendant_data = ItemData("Pendant of the Forgotten", "An ancient pendant discover
 # Uncommon item with a medium description
 cloak_data = ItemData("Cloak of Embers", "A warm cloak that retains the faint glow of a dying campfire.", "Uncommon", ["normal", "equipment"], "equipment", {"vitality": 8, "resistance": 12, "mana": 5}, {})
 
+hp_pot_data = ItemData("Health Potion", "A simple health-restoring device.", "Common", ["normal", "equipment"], "equipment", {"restores": 25}, {})
+stam_pot_data = ItemData("Stamina Potion", "A simple Stamina-restoring device.", "Common", ["normal", "equipment"], "equipment", {"restores": 25}, {})
+mana_pot_data = ItemData("Mana Potion", "A simple Mana-restoring device.", "Common", ["normal", "equipment"], "equipment", {"restores": 25}, {})
 
 # Create individual items
 
@@ -52,6 +57,9 @@ boots = Equipment(boots_data, "feet")
 pendant = Equipment(pendant_data, "item_2")
 cloak = Equipment(cloak_data, "body")
 
+health_potion = Consumable(hp_pot_data, "health", hp_pot_data.stats["restores"])
+stamina_potion = Consumable(stam_pot_data, "stamina", stam_pot_data.stats["restores"])
+mana_potion = Consumable(mana_pot_data, "mana", mana_pot_data.stats["restores"])
 
 # Create inventory
 
@@ -71,6 +79,9 @@ inventory.add_item(ring, "normal", 5)
 inventory.add_item(boots, "normal", 6)
 inventory.add_item(pendant, "normal", 7)
 inventory.add_item(cloak, "normal", 8)
+inventory.add_item(health_potion, "normal", 9)
+inventory.add_item(stamina_potion, "normal", 10)
+inventory.add_item(mana_potion, "normal", 11)
 
 pygame.init()
 
@@ -118,6 +129,12 @@ enemy8 = Enemy("basic", 900, 300)
 enemy9 = Enemy("heavy", 900, 600)
 enemies = [enemy, enemy2, enemy3, enemy4, enemy5, enemy6, enemy7, enemy8, enemy9]
 
+world_items = []
+
+world_items.append(WorldItem(health_potion, 350, 300, 0))
+world_items.append(WorldItem(health_potion, 450, 700, 0))
+world_items.append(WorldItem(health_potion, 650, 300, 0))
+
 #AUTOMATICALLY KILLS ENEMIES FOR OTHER FEATURE TESTING ###################################################################
 
 for enemy in enemies:
@@ -141,6 +158,19 @@ while running:
 
             elif event.key == pygame.K_i:
                 inventory_ui.toggle_inventory()
+
+            elif event.key == pygame.K_n:
+                inventory.use_consumable(6, player)
+
+            elif event.key == pygame.K_m:
+                inventory.use_consumable(7, player)
+
+            elif event.key == pygame.K_e:
+                for i in world_items:
+                    if i.in_range(player):
+                        if inventory.add_world_item(i.item):
+                            world_items.remove(i)
+                        break
 
         if inventory_ui.visible:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -187,6 +217,8 @@ while running:
     for enemy in enemies:
         if enemy.alive:
             surviving.append(enemy)
+        else:
+            print()
 
     enemies = surviving
     
@@ -195,7 +227,7 @@ while running:
 
     # Build environment
 
-    r.draw_scene(screen, player, platforms, walls, enemies, slopes, c.x)
+    r.draw_scene(screen, player, platforms, walls, enemies, slopes, c.x, world_items)
 
     #draw inventory over environment if it is toggled
     if inventory_ui.visible:
@@ -209,7 +241,7 @@ while running:
         for enemy in enemies:
             if enemy not in player.hit_enemies:
                 if enemy.invuln_t <= 0 and enemy.check_col(atk_hitbox):
-                    player.hit_enemies = enemy
+                    player.hit_enemies.add(enemy)
                     enemy.been_hit = True
 
                     crit_chance = min(0.5, 0.05 + player.luck * 0.005)
